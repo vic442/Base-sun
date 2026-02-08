@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+/**
+ * @title TheFirstSun
+ * @dev A reflection token on Base that provides "energy" to its holders.
+ */
+contract BaseSun is ERC20, Ownable {
+    uint256 public constant SOLAR_FLARE_FEE = 1; // 1% Reflection Fee
+    address public solarTreasury;
+
+    constructor(address _treasury) ERC20("Base Sun", "SUN") Ownable(msg.sender) {
+        solarTreasury = _treasury;
+        // Minting 1 Billion SUN tokens (Standard supply)
+        _mint(msg.sender, 1_000_000_000 * 10**decimals());
+    }
+
+    /**
+     * @dev Overrides transfer to implement the "Solar Flare" redistribution.
+     */
+    function transfer(address to, uint256 amount) public override returns (bool) {
+        uint256 fee = (amount * SOLAR_FLARE_FEE) / 100;
+        uint256 netAmount = amount - fee;
+
+        _transfer(_msgSender(), solarTreasury, fee);
+        _transfer(_msgSender(), to, netAmount);
+        return true;
+    }
+
+    // Owner can update the treasury where the "Solar Energy" is collected
+    function updateSolarTreasury(address _newTreasury) external onlyOwner {
+        solarTreasury = _newTreasury;
+    }
+}
